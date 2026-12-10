@@ -6,6 +6,13 @@ import type { FitPreference, FitResult, Preview, Product } from './api'
 
 import { useText } from './language'
 
+const garmentGroups = {
+  abaya: 'Abayas',
+  dress: 'Dresses',
+  kurta: 'Kurtas',
+  top: 'Tops',
+}
+
 export function SizeChart({ product }: { product: Product }) {
   const t = useText()
   return (
@@ -102,19 +109,26 @@ export function FittingRoom({ products, initialProduct, onShop }: {
   return (
     <div className="studio-grid">
       <form className="studio-setup" onSubmit={submit}>
-        <div className="mode-switch" aria-label="Fitting method">
+        {product.has_size_chart && <div className="mode-switch" aria-label="Fitting method">
           <button type="button" aria-pressed={mode === 'photo'} disabled={busy} onClick={() => { setMode('photo'); setError('') }}><Camera size={17} /> {t("Photo try-on")}</button>
           <button type="button" aria-pressed={mode === 'manual'} disabled={busy} onClick={() => { setMode('manual'); setError('') }}><Ruler size={17} /> {t("Manual sizing")}</button>
-        </div>
+        </div>}
 
         <label>{t("Garment")}
           <select value={product.id} disabled={busy} onChange={event => {
-            setProduct(products.find(item => item.id === event.target.value) ?? initialProduct)
+            const next = products.find(item => item.id === event.target.value) ?? initialProduct
+            setProduct(next)
+            if (!next.has_size_chart) setMode('photo')
             setPreview(null)
             setManual(null)
             setError('')
           }}>
-            {products.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {Object.entries(garmentGroups).map(([category, title]) => {
+              const garments = products.filter(item => item.category === category)
+              return garments.length > 0 && <optgroup key={category} label={t(title)}>
+                {garments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </optgroup>
+            })}
           </select>
         </label>
 
@@ -129,16 +143,16 @@ export function FittingRoom({ products, initialProduct, onShop }: {
             if (picker.current) picker.current.value = ''
             chooseFile(null)
           }}><X size={15} /> {t("Remove photo")}</button>}
-          <label>{t("Height (cm)")}
+          {product.has_size_chart && <label>{t("Height (cm)")}
             <input type="number" value={height} min="120" max="220" required disabled={busy}
               onChange={event => { setHeight(event.target.value); setPreview(null) }} />
-          </label>
+          </label>}
         </> : <div className="form-row">
           <label>{t("Shoulder width (cm)")}<input name="shoulder" type="number" min="1" max="100" step=".1" required disabled={busy} onChange={() => setManual(null)} /></label>
           <label>{t("Hip width (cm)")}<input name="hip" type="number" min="1" max="150" step=".1" required disabled={busy} onChange={() => setManual(null)} /></label>
         </div>}
 
-        <label>{t("Preferred fit")}
+        {product.has_size_chart && <label>{t("Preferred fit")}
           <select value={fit} disabled={busy} onChange={event => {
             setFit(event.target.value as FitPreference)
             setPreview(null)
@@ -146,12 +160,12 @@ export function FittingRoom({ products, initialProduct, onShop }: {
           }}>
             <option value="close">{t("Close")}</option><option value="regular">{t("Regular")}</option><option value="relaxed">{t("Relaxed")}</option>
           </select>
-        </label>
+        </label>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="button solid" disabled={busy || (mode === 'photo' && !file)}>
           {t(busy ? 'Working…' : mode === 'photo' ? 'Generate preview' : 'Find my size')}
         </button>
-        <SizeChart product={product} />
+        {product.has_size_chart && <SizeChart product={product} />}
       </form>
 
       <div className="studio-output" aria-busy={busy}>
@@ -168,7 +182,9 @@ export function FittingRoom({ products, initialProduct, onShop }: {
             <figure><img src={preview.preview} alt={`Virtual try-on of ${product.name}`} /><figcaption>{t("Virtual try-on")}</figcaption></figure>
           </div>}
           {preview.fit ? <FitCard result={preview.fit} onChoose={size => onShop(product, size)} /> :
-            <p className="muted">{t("For a photo-based size estimate, keep your head and both feet visible. You can also enter measurements manually.")}</p>}
+            <p className="muted">{t(product.has_size_chart
+              ? "For a photo-based size estimate, keep your head and both feet visible. You can also enter measurements manually."
+              : "Size guidance is unavailable for this garment.")}</p>}
         </> : mode === 'manual' && manual ? <FitCard result={manual} onChoose={size => onShop(product, size)} /> :
           <div className="preview-empty">
             <ScanLine size={54} strokeWidth={1} aria-hidden="true" />

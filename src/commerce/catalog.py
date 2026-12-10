@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOG_FILE = ROOT / "data" / "products.csv"
 STOCK_FILE = ROOT / "data" / "demo_inventory.csv"
 SIZES = ("S", "M", "L", "XL")
+LONG_TRY_ON_CATEGORIES = frozenset({"abaya", "dress", "kurta"})
 Community = Literal["All", "Muslim", "Hindu", "Christian", "Sikh", "Buddhist", "South Asian", "Middle Eastern"]
 
 
@@ -35,6 +36,10 @@ class Product:
             return None
         return f"/garments/{Path(self.image).relative_to('asset').as_posix()}"
 
+    @property
+    def supports_try_on(self) -> bool:
+        return bool(self.image and (self.category in LONG_TRY_ON_CATEGORIES or self.chart))
+
     def public(self, inventory: dict[tuple[str, str], int]) -> dict:
         return {
             "id": self.id,
@@ -45,7 +50,8 @@ class Product:
             "rating": self.rating,
             "tags": self.tags,
             "image": self.image_url,
-            "try_on": bool(self.image and self.chart),
+            "try_on": self.supports_try_on,
+            "has_size_chart": bool(self.chart),
             "variants": [
                 {"size": size, "stock": inventory.get((self.id, size), 0),
                  "shoulder_max": shoulder, "hip_max": hip}

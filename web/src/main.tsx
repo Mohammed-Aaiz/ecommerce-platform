@@ -80,7 +80,7 @@ function ProductCard({ product, onOpen, reasons, community }: {
 }) {
   const t = useText()
   return <article className="product-card">
-    <button className={`product-image ${product.category === 'kurta' && product.try_on ? 'on-model' : ''}`} aria-label={`View ${product.name}`} onClick={() => onOpen(product)}>
+    <button className={`product-image ${product.image === '/garments/kurta.jpg' ? 'on-model' : ''}`} aria-label={`View ${product.name}`} onClick={() => onOpen(product)}>
       {product.image ? <img src={assetUrl(product.image)} alt={product.name} loading="lazy" /> :
         <span className="product-placeholder">{t(categoryNames[product.category] ?? label(product.category))}</span>}
       {product.try_on && <span className="try-badge"><ScanMark /> {t("Try-on")}</span>}
@@ -110,7 +110,7 @@ function ProductDetails({ product, initialSize, onAdd, onTry, busy, error, commu
   const selected = product.variants.find(variant => variant.size === size)
   return <div className="detail-grid">
     {product.image ? <div className="detail-gallery">
-      <div className="detail-image-window"><img className={`detail-image ${product.category === 'kurta' && product.try_on ? 'on-model' : ''} ${detailCrop ? 'detail-crop' : ''}`} src={assetUrl(product.image)} alt={detailCrop ? `${product.name} detail crop` : product.name} /></div>
+      <div className="detail-image-window"><img className={`detail-image ${product.image === '/garments/kurta.jpg' ? 'on-model' : ''} ${detailCrop ? 'detail-crop' : ''}`} src={assetUrl(product.image)} alt={detailCrop ? `${product.name} detail crop` : product.name} /></div>
       <div className="filter-pills" aria-label="Product image views">
         <button aria-pressed={!detailCrop} onClick={() => setDetailCrop(false)}>{t("Full view")}</button>
         <button aria-pressed={detailCrop} onClick={() => setDetailCrop(true)}>{t("Detail crop")}</button>
@@ -136,8 +136,11 @@ function ProductDetails({ product, initialSize, onAdd, onTry, busy, error, commu
           <button className="button solid" disabled={!selected?.stock || busy} onClick={() => onAdd(size)}><ShoppingBag size={17} /> {t(busy ? 'Adding…' : 'Add to bag')}</button>
           {product.try_on && <button className="button outline" onClick={onTry}><Camera size={17} /> {t("Try it on")}</button>}
         </div>
-        {product.try_on && <SizeChart product={product} />}
-      </> : <p className="muted">{t("This piece is available to browse.")}</p>}
+        {product.has_size_chart && <SizeChart product={product} />}
+      </> : <>
+        {product.try_on && <button className="button outline" onClick={onTry}><Camera size={17} /> {t("Try it on")}</button>}
+        <p className="muted">{t("This piece is available to browse.")}</p>
+      </>}
       {error && <p className="error" role="alert">{error}</p>}
     </div>
   </div>
@@ -264,6 +267,7 @@ function Storefront({ language, changeLanguage }: { language: Language; changeLa
   const [searchInput, setSearchInput] = useState('')
   const [sort, setSort] = useState('featured')
   const [available, setAvailable] = useState(() => readCommunity() === 'All')
+  const [tryOnOnly, setTryOnOnly] = useState(false)
   const [loading, setLoading] = useState(true)
   const [catalogRevision, setCatalogRevision] = useState(0)
   const [catalogError, setCatalogError] = useState('')
@@ -297,8 +301,8 @@ function Storefront({ language, changeLanguage }: { language: Language; changeLa
 
   useEffect(() => {
     const controller = new AbortController()
-    request<{ products: Product[] }>('/products?available=false&community=All', { signal: controller.signal })
-      .then(result => setStudioProducts(result.products.filter(item => item.try_on)))
+    request<{ products: Product[] }>('/products?available=false&community=All&try_on=true', { signal: controller.signal })
+      .then(result => setStudioProducts(result.products))
       .catch(() => {})
     return () => controller.abort()
   }, [catalogRevision])
@@ -314,7 +318,7 @@ function Storefront({ language, changeLanguage }: { language: Language; changeLa
 
   useEffect(() => {
     const controller = new AbortController()
-    const params = new URLSearchParams({ q: query, category: filter, community, available: String(available), sort })
+    const params = new URLSearchParams({ q: query, category: filter, community, available: String(available), try_on: String(tryOnOnly), sort })
     request<{ products: Product[]; categories: string[] }>(`/products?${params}`, { signal: controller.signal }).then(result => {
       setProducts(result.products)
       setCatalogCategories(result.categories)
@@ -322,13 +326,13 @@ function Storefront({ language, changeLanguage }: { language: Language; changeLa
     }).catch(error => { if (!controller.signal.aborted) setCatalogError(message(error)) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [filter, query, community, available, sort, catalogRevision])
+  }, [filter, query, community, available, tryOnOnly, sort, catalogRevision])
 
   function chooseCommunity(next: Community) {
     if (next === community) return
     sessionStorage.setItem('virtualwear-community', next)
     setCommunity(next)
-    setAvailable(next === 'All')
+    setAvailable(next === 'All' && !tryOnOnly)
     setFilter('all')
     setQuery('')
     setSearchInput('')
@@ -501,6 +505,14 @@ function Storefront({ language, changeLanguage }: { language: Language; changeLa
           setAvailable(onlyAvailable)
           if (onlyAvailable) setFilter('all')
         }} /> {t("In stock only")}</label>
+        <label className="checkbox catalog-toggle try-on-toggle"><input type="checkbox" checked={tryOnOnly} onChange={event => {
+          const onlyTryOn = event.target.checked
+          setTryOnOnly(onlyTryOn)
+          if (onlyTryOn) {
+            setAvailable(false)
+            setFilter('all')
+          }
+        }} /> {t("Try-on available")}</label>
         {catalogError && <p className="error" role="alert">{catalogError}</p>}
         {loading && !products.length && <p role="status" className="empty-inline">{t("Loading the collection…")}</p>}
         {!loading && !catalogError && products.length === 0 && <p className="empty-inline" role="status">{t("No pieces match. Clear the search or change the filters.")}</p>}

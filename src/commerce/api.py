@@ -245,6 +245,7 @@ def create_app(database: Path | None = None) -> FastAPI:
         category: Annotated[str, Query(max_length=40)] = "all",
         community: Community | None = None,
         available: bool = True,
+        try_on: bool = False,
         sort: Literal["featured", "price_asc", "price_desc", "rating"] = "featured",
     ):
         community = selected_community(community, row)
@@ -255,6 +256,7 @@ def create_app(database: Path | None = None) -> FastAPI:
         selection = [
             item for item in catalog.values()
             if in_community(item.community, community) and (not available or item.id in available_ids)
+            and (not try_on or item.supports_try_on)
         ]
         products = [
             item for item in selection
@@ -315,7 +317,7 @@ def create_app(database: Path | None = None) -> FastAPI:
         fit: Fit = "regular",
     ):
         item = product_for(product_id)
-        if not item.image or not item.chart:
+        if not item.supports_try_on:
             raise HTTPException(409, "Try-on is unavailable for this garment.")
         if request.headers.get("content-type", "").split(";")[0].lower() not in {"image/jpeg", "image/png"}:
             raise HTTPException(415, "Choose a JPEG or PNG photo.")

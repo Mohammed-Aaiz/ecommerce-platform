@@ -34,6 +34,7 @@ export interface Product {
   tags: string[]
   image: string | null
   try_on: boolean
+  has_size_chart: boolean
   variants: Variant[]
   seller: { name: string; communities: Community[] } | null
   offer: { discount: number; original_price: number; tag: string } | null

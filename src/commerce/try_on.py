@@ -1,4 +1,4 @@
-"""Pose-guided rendering for the storefront's four prepared garments."""
+"""Pose-guided rendering for tops and long catalog garments."""
 
 import base64
 from functools import lru_cache
@@ -8,7 +8,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
-from src.commerce.catalog import ROOT, Product, recommend_size
+from src.commerce.catalog import LONG_TRY_ON_CATEGORIES, ROOT, Product, recommend_size
 from src.commerce.tryon_refiner import research_preview
 from src.measurement.body_measure import PhotoPoseError
 from src.tryon.engine import remove_background
@@ -90,12 +90,55 @@ def target_anchors(landmarks, image: np.ndarray, long_garment: bool):
     ]), shoulder_width
 
 
-def foreground_arms(landmarks, image: np.ndarray, destination: np.ndarray, shoulder_width: float) -> np.ndarray:
+def long_garment_transform(
+    pose, image: np.ndarray, cutout: np.ndarray, shoulders: np.ndarray, category: str, maxi: bool,
+) -> np.ndarray:
+    """Map the garment's shoulder seams and hem to the shopper's pose."""
+    left, right = shoulders[:2]
+    shoulder_center = (left + right) / 2
+    knees = [point(pose, f"{side}_KNEE", image, .45) for side in ("LEFT", "RIGHT")]
+    if any(knee is None for knee in knees):
+        raise PhotoPoseError("Show both knees in a front-facing full-body photo.")
+    knee_center = np.mean(knees, axis=0)
+
+    if category == "kurta":
+        hem = shoulder_center + (knee_center - shoulder_center) * .97
+    else:
+        ankles = [point(pose, f"{side}_ANKLE", image, .45) for side in ("LEFT", "RIGHT")]
+        if any(ankle is None for ankle in ankles):
+            raise PhotoPoseError("Show both ankles in a front-facing full-body photo.")
+        ankle_center = np.mean(ankles, axis=0)
+        if ankle_center[1] <= knee_center[1]:
+            raise PhotoPoseError("Stand upright with both feet on the ground for the preview.")
+        length = .95 if category == "abaya" or maxi else .52
+        hem = knee_center + (ankle_center - knee_center) * length
+
+    if hem[1] <= shoulders[2:, 1].mean():
+        raise PhotoPoseError("Stand upright with your legs visible below your hips.")
+
+    height, width = cutout.shape[:2]
+    shoulder_row = round((height - 1) * .11)
+    band = cutout[max(0, shoulder_row - 2):shoulder_row + 3, :, 3]
+    columns = np.flatnonzero(np.any(band > 100, axis=0))
+    if len(columns) >= 2:
+        start, end = np.percentile(columns, [5, 95])
+    else:
+        start, end = .18 * width, .82 * width
+    source = np.float32([[start, shoulder_row], [end, shoulder_row], [(start + end) / 2, height - 1]])
+    return cv2.getAffineTransform(source, np.float32([left, right, hem]))
+
+
+def foreground_arms(
+    landmarks, image: np.ndarray, destination: np.ndarray, shoulder_width: float, *, crossing_only: bool = False,
+) -> np.ndarray:
     mask = np.zeros(image.shape[:2], dtype=np.uint8)
+    center_x = destination[:2, 0].mean()
     for side in ("LEFT", "RIGHT"):
         elbow = point(landmarks, f"{side}_ELBOW", image, .65)
         wrist = point(landmarks, f"{side}_WRIST", image, .65)
         if elbow is None or wrist is None:
+            continue
+        if crossing_only and abs(wrist[0] - center_x) > shoulder_width * .36:
             continue
         if cv2.pointPolygonTest(destination, tuple(map(float, wrist)), False) < 0:
             continue
@@ -131,21 +174,31 @@ def encode_jpeg(image: np.ndarray) -> str:
 
 def composite_garment(
     image: np.ndarray, pose, cutout: np.ndarray, *, long_garment: bool = False,
+    catalog_style: str | None = None, maxi: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return the original renderer's preview and editable garment alpha."""
     destination, shoulder_width = target_anchors(pose, image, long_garment)
     gh, gw = cutout.shape[:2]
-    inset = .20 if long_garment else .23
-    source = np.float32([
-        [gw * inset, gh * .13], [gw * (1 - inset), gh * .13],
-        [gw * .77, gh * .94], [gw * .23, gh * .94],
-    ])
-    position = cv2.getPerspectiveTransform(source, destination)
     # Premultiply RGB before interpolation so transparent edge pixels do not create halos.
     garment = cutout.astype(np.float32) / 255
     garment[:, :, :3] *= garment[:, :, 3:4]
-    warped = cv2.warpPerspective(garment, position, (image.shape[1], image.shape[0]))
-    occlusion = foreground_arms(pose, image, destination, shoulder_width)[:, :, None] / 255
+    frame_size = (image.shape[1], image.shape[0])
+    if catalog_style:
+        transform = long_garment_transform(pose, image, cutout, destination, catalog_style, maxi)
+        bounds = np.float32([[[0, 0], [gw - 1, 0], [gw - 1, gh - 1], [0, gh - 1]]])
+        destination = cv2.transform(bounds, transform)[0]
+        warped = cv2.warpAffine(garment, transform, frame_size)
+    else:
+        inset = .20 if long_garment else .23
+        source = np.float32([
+            [gw * inset, gh * .13], [gw * (1 - inset), gh * .13],
+            [gw * .77, gh * .94], [gw * .23, gh * .94],
+        ])
+        position = cv2.getPerspectiveTransform(source, destination)
+        warped = cv2.warpPerspective(garment, position, frame_size)
+    occlusion = foreground_arms(
+        pose, image, destination, shoulder_width, crossing_only=catalog_style is not None,
+    )[:, :, None] / 255
     alpha = warped[:, :, 3:4] * (1 - occlusion)
     blended = image * (1 - alpha) + warped[:, :, :3] * 255 * (1 - occlusion)
     return blended.clip(0, 255).astype(np.uint8), alpha[:, :, 0].astype(np.float32)
@@ -154,16 +207,19 @@ def composite_garment(
 def render(upload: bytes, product: Product, height_cm: float, fit: str) -> dict:
     image = decode_photo(upload)
     pose = detect_pose(image)
-    long_garment = product.category in {"kurta", "dress", "abaya", "full_length"}
     with garment_lock:
         cutout = garment_cutout(product.image)
-    baseline, alpha = composite_garment(image, pose, cutout, long_garment=long_garment)
+    original_kurta = product.image == "asset/kurta.jpg"
+    catalog_style = product.category if product.category in LONG_TRY_ON_CATEGORIES and not original_kurta else None
+    baseline, alpha = composite_garment(
+        image, pose, cutout, long_garment=original_kurta, catalog_style=catalog_style, maxi="maxi" in product.tags,
+    )
     refined = research_preview(baseline, alpha) if product.category == "top" else None
     return {
         "product_id": product.id,
         "original": encode_jpeg(image),
         "preview": encode_jpeg(baseline),
         "refined_preview": encode_jpeg(refined) if refined is not None else None,
-        "fit": fit_from_pose(product, pose, image, height_cm, fit),
+        "fit": fit_from_pose(product, pose, image, height_cm, fit) if product.chart else None,
         "method": "pose_and_garment_mask",
     }

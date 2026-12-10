@@ -4,13 +4,16 @@ from contextlib import ExitStack, closing
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 from fastapi.testclient import TestClient
 
 from src.commerce.api import create_app
+from src.commerce.try_on import composite_garment, pose_api
 from src.commerce.tryon_refiner import MODEL_SIZE, refine, research_preview
+from src.measurement.body_measure import PhotoPoseError
 from src.recommendation.recommender import recommend_products
 
 
@@ -122,6 +125,40 @@ class StorefrontTests(unittest.TestCase):
         self.assertEqual("M", self.client.post("/api/products/P057/fit", json={**close, "fit": "relaxed"}).json()["size"])
         self.assertIsNone(self.client.post("/api/products/P057/fit", json={**close, "hip_cm": 55}).json()["size"])
         self.assertEqual(409, self.client.post("/api/products/P002/fit", json=close).status_code)
+
+    def test_long_catalog_pieces_allow_photo_try_on_without_a_size_chart(self):
+        response = self.client.get("/api/products?available=false&try_on=true").json()
+        items = {item["id"]: item for item in response["products"]}
+        self.assertEqual(33, len(items))
+        self.assertEqual({"abaya", "dress", "kurta", "top"}, set(response["categories"]))
+        self.assertNotIn("P061", items)
+        for product_id in ("P060", "P003", "P001"):
+            self.assertTrue(items[product_id]["try_on"])
+            self.assertFalse(items[product_id]["has_size_chart"])
+            self.assertEqual([], items[product_id]["variants"])
+            self.assertEqual(415, self.client.post(f"/api/products/{product_id}/try-on", content=b"invalid").status_code)
+        self.assertEqual(409, self.client.post("/api/products/P061/try-on").status_code)
+
+    def test_long_garment_hem_uses_knee_and_ankle_landmarks(self):
+        pose = [SimpleNamespace(visibility=0) for _ in pose_api.PoseLandmark]
+        for side, x in (("LEFT", .37), ("RIGHT", .63)):
+            for landmark, y in (("SHOULDER", .24), ("HIP", .49), ("KNEE", .70), ("ANKLE", .94)):
+                pose[pose_api.PoseLandmark[f"{side}_{landmark}"].value] = SimpleNamespace(x=x, y=y, visibility=1)
+        frame = np.zeros((200, 200, 3), dtype=np.uint8)
+        cutout = np.full((100, 42, 4), 255, dtype=np.uint8)
+
+        hems = {}
+        for garment in ("kurta", "dress", "abaya"):
+            _, alpha = composite_garment(frame, pose, cutout, catalog_style=garment)
+            hems[garment] = int(np.nonzero(alpha > .5)[0].max())
+            self.assertFalse(alpha[:20].any())
+        self.assertAlmostEqual(139, hems["kurta"], delta=4)
+        self.assertAlmostEqual(164, hems["dress"], delta=4)
+        self.assertAlmostEqual(185, hems["abaya"], delta=4)
+
+        pose[pose_api.PoseLandmark.LEFT_ANKLE.value].visibility = 0
+        with self.assertRaisesRegex(PhotoPoseError, "both ankles"):
+            composite_garment(frame, pose, cutout, catalog_style="abaya")
 
     def register(self, client, *, seller_name=None, community="Christian", headers=None):
         return client.post("/api/account/register", headers=headers, json={

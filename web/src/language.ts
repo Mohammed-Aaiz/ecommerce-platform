@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 import type { Language } from './api'
 
 const hindi: Record<string, string> = {
+  "Try-on available": "पहनकर देखना उपलब्ध है",
+  "Size guidance is unavailable for this garment.": "इस कपड़े के लिए आकार का सुझाव उपलब्ध नहीं है।",
   "Account": "खाता",
   "Account action": "खाता विकल्प",
   "Create account": "खाता बनाएँ",
