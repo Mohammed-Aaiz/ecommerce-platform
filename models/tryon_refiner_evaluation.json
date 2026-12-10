@@ -1,0 +1,938 @@
+{
+  "dataset": "VITON-HD",
+  "training_source": "forgeml/viton_hd@4c5319bd57a39c6f94ccd4dad0c665d65a2a4011",
+  "training_parsing_source": "arelsulistyo/viton_hd_full@62274f6b14621d4dbef563991bf3340f90693f3a",
+  "test_source": "SaffalPoosh/VITON-HD-test@7712fa5e0d822120c21e6b47496138505d38b082",
+  "license": "CC BY-NC 4.0, non-commercial research",
+  "protocol": "Original official test pairs, with a test-only sample from one shard. Identical clothing-agnostic inputs and garment masks for both renderers. Indexed upper-clothing pixels were replaced with neutral gray before rendering. Metrics use the actual erased garment label region.",
+  "held_out_pairs": 160,
+  "resolution_width_height": [
+    192,
+    256
+  ],
+  "current_preview": {
+    "mae": 0.103845,
+    "psnr_db": 16.861371,
+    "masked_ssim": 0.459142
+  },
+  "fine_tuned_preview": {
+    "mae": 0.096903,
+    "psnr_db": 17.375551,
+    "masked_ssim": 0.464206
+  },
+  "relative_mae_reduction_percent": 6.685,
+  "paired_mae_improvement_ci95": [
+    0.005496,
+    0.008421
+  ],
+  "pairs_with_lower_mae": 128,
+  "pairs_with_higher_mae": 32,
+  "pairs_with_tied_mae": 0,
+  "raw_pixels_changed_outside_baseline_alpha": 0,
+  "cpu_refinement_only_ms_p50": 4.86,
+  "onnx_sha256": "24637ac9decb87d8a8adfcaaabb9198957ee913c68531c0923e1e819e4b73715",
+  "onnx_bytes": 103414,
+  "training": {
+    "pretraining": "TorchVision MobileNetV3-small IMAGENET1K_V1, first three feature blocks",
+    "architecture": "Fine-tuned encoder with a bounded garment RGB residual decoder",
+    "trainable_parameters": 23203,
+    "input_resolution": [
+      128,
+      128
+    ],
+    "device": "cpu",
+    "seed": 462,
+    "train_pairs": 639,
+    "validation_pairs": 100,
+    "best_epoch": 6,
+    "encoder_max_weight_change": 0.04052815958857536,
+    "history": [
+      {
+        "epoch": 1,
+        "train_mae": 0.1129382,
+        "validation_current_mae": 0.1285926,
+        "validation_refined_mae": 0.1261447,
+        "seconds": 6.5
+      },
+      {
+        "epoch": 2,
+        "train_mae": 0.1114711,
+        "validation_current_mae": 0.1285926,
+        "validation_refined_mae": 0.1241688,
+        "seconds": 5.78
+      },
+      {
+        "epoch": 3,
+        "train_mae": 0.1093529,
+        "validation_current_mae": 0.1285926,
+        "validation_refined_mae": 0.1239171,
+        "seconds": 5.89
+      },
+      {
+        "epoch": 4,
+        "train_mae": 0.1078298,
+        "validation_current_mae": 0.1285926,
+        "validation_refined_mae": 0.1224646,
+        "seconds": 5.6
+      },
+      {
+        "epoch": 5,
+        "train_mae": 0.1074376,
+        "validation_current_mae": 0.1285926,
+        "validation_refined_mae": 0.121293,
+        "seconds": 5.96
+      },
+      {
+        "epoch": 6,
+        "train_mae": 0.1062029,
+        "validation_current_mae": 0.1285926,
+        "validation_refined_mae": 0.1200273,
+        "seconds": 5.38
+      }
+    ]
+  },
+  "preparation": {
+    "train": {
+      "shard": "train-00000-of-00008-6453a8909f0bec19.parquet",
+      "parquet_rows": 1456,
+      "candidate_rows": 921,
+      "eligible_rows": 905,
+      "prepared_pairs": 640,
+      "seed": 174,
+      "rejected": {
+        "Garment region too small": 4,
+        "Keep both shoulders and hips in frame for the preview.": 8,
+        "No pose": 2,
+        "Keep your shoulders level and face the camera.": 2
+      },
+      "mask_source": "VITON-HD train image-parse-v3"
+    },
+    "validation": {
+      "shard": "train-00007-of-00008-89e4bafae18c9c43.parquet",
+      "parquet_rows": 1455,
+      "candidate_rows": 144,
+      "eligible_rows": 143,
+      "prepared_pairs": 100,
+      "seed": 175,
+      "rejected": {
+        "Keep both shoulders and hips in frame for the preview.": 1
+      },
+      "mask_source": "VITON-HD train image-parse-v3"
+    },
+    "test": {
+      "shard": "official-test-second.parquet",
+      "parquet_rows": 1016,
+      "candidate_rows": 230,
+      "eligible_rows": 224,
+      "prepared_pairs": 160,
+      "seed": 177,
+      "rejected": {
+        "Keep both shoulders and hips in frame for the preview.": 5,
+        "Current preview does not cover enough of the target region": 1
+      },
+      "mask_source": "parse"
+    }
+  },
+  "test_pairs": [
+    {
+      "id": "02017_00.png",
+      "current_mae": 0.0741179,
+      "fine_tuned_mae": 0.0696269
+    },
+    {
+      "id": "02991_00.png",
+      "current_mae": 0.0711294,
+      "fine_tuned_mae": 0.0572022
+    },
+    {
+      "id": "03527_00.png",
+      "current_mae": 0.0491287,
+      "fine_tuned_mae": 0.0494658
+    },
+    {
+      "id": "02870_00.png",
+      "current_mae": 0.1027113,
+      "fine_tuned_mae": 0.0983547
+    },
+    {
+      "id": "13728_00.png",
+      "current_mae": 0.1176765,
+      "fine_tuned_mae": 0.0970018
+    },
+    {
+      "id": "09241_00.png",
+      "current_mae": 0.0342007,
+      "fine_tuned_mae": 0.0319744
+    },
+    {
+      "id": "10062_00.png",
+      "current_mae": 0.1012123,
+      "fine_tuned_mae": 0.0959125
+    },
+    {
+      "id": "00463_00.png",
+      "current_mae": 0.0792278,
+      "fine_tuned_mae": 0.0753125
+    },
+    {
+      "id": "02948_00.png",
+      "current_mae": 0.0482839,
+      "fine_tuned_mae": 0.0545844
+    },
+    {
+      "id": "01376_00.png",
+      "current_mae": 0.0613163,
+      "fine_tuned_mae": 0.0480866
+    },
+    {
+      "id": "02887_00.png",
+      "current_mae": 0.060616,
+      "fine_tuned_mae": 0.0645596
+    },
+    {
+      "id": "09969_00.png",
+      "current_mae": 0.0408579,
+      "fine_tuned_mae": 0.0416399
+    },
+    {
+      "id": "11606_00.png",
+      "current_mae": 0.0376043,
+      "fine_tuned_mae": 0.0338271
+    },
+    {
+      "id": "11770_00.png",
+      "current_mae": 0.0632318,
+      "fine_tuned_mae": 0.0681532
+    },
+    {
+      "id": "03408_00.png",
+      "current_mae": 0.0659844,
+      "fine_tuned_mae": 0.0537876
+    },
+    {
+      "id": "03909_00.png",
+      "current_mae": 0.1194506,
+      "fine_tuned_mae": 0.0915356
+    },
+    {
+      "id": "05781_00.png",
+      "current_mae": 0.1192668,
+      "fine_tuned_mae": 0.1107927
+    },
+    {
+      "id": "05985_00.png",
+      "current_mae": 0.1313017,
+      "fine_tuned_mae": 0.1192332
+    },
+    {
+      "id": "08903_00.png",
+      "current_mae": 0.0651976,
+      "fine_tuned_mae": 0.0641548
+    },
+    {
+      "id": "02253_00.png",
+      "current_mae": 0.0533229,
+      "fine_tuned_mae": 0.0581172
+    },
+    {
+      "id": "00110_00.png",
+      "current_mae": 0.057922,
+      "fine_tuned_mae": 0.0471598
+    },
+    {
+      "id": "05260_00.png",
+      "current_mae": 0.0778067,
+      "fine_tuned_mae": 0.0764029
+    },
+    {
+      "id": "11903_00.png",
+      "current_mae": 0.0355497,
+      "fine_tuned_mae": 0.0434273
+    },
+    {
+      "id": "01963_00.png",
+      "current_mae": 0.0743566,
+      "fine_tuned_mae": 0.0646411
+    },
+    {
+      "id": "04714_00.png",
+      "current_mae": 0.0492226,
+      "fine_tuned_mae": 0.0367159
+    },
+    {
+      "id": "07950_00.png",
+      "current_mae": 0.1077286,
+      "fine_tuned_mae": 0.0984104
+    },
+    {
+      "id": "04450_00.png",
+      "current_mae": 0.1943543,
+      "fine_tuned_mae": 0.1717872
+    },
+    {
+      "id": "10087_00.png",
+      "current_mae": 0.1062268,
+      "fine_tuned_mae": 0.1089679
+    },
+    {
+      "id": "07452_00.png",
+      "current_mae": 0.0752974,
+      "fine_tuned_mae": 0.0604563
+    },
+    {
+      "id": "07772_00.png",
+      "current_mae": 0.1584459,
+      "fine_tuned_mae": 0.1453605
+    },
+    {
+      "id": "00865_00.png",
+      "current_mae": 0.0763413,
+      "fine_tuned_mae": 0.0740299
+    },
+    {
+      "id": "02619_00.png",
+      "current_mae": 0.065783,
+      "fine_tuned_mae": 0.056533
+    },
+    {
+      "id": "03880_00.png",
+      "current_mae": 0.1156499,
+      "fine_tuned_mae": 0.0938928
+    },
+    {
+      "id": "01748_00.png",
+      "current_mae": 0.1291792,
+      "fine_tuned_mae": 0.1265208
+    },
+    {
+      "id": "05104_00.png",
+      "current_mae": 0.0960477,
+      "fine_tuned_mae": 0.1006545
+    },
+    {
+      "id": "01143_00.png",
+      "current_mae": 0.0244247,
+      "fine_tuned_mae": 0.0290004
+    },
+    {
+      "id": "06134_00.png",
+      "current_mae": 0.1522305,
+      "fine_tuned_mae": 0.1468969
+    },
+    {
+      "id": "08871_00.png",
+      "current_mae": 0.1384628,
+      "fine_tuned_mae": 0.1305673
+    },
+    {
+      "id": "05979_00.png",
+      "current_mae": 0.0940361,
+      "fine_tuned_mae": 0.0898029
+    },
+    {
+      "id": "07409_00.png",
+      "current_mae": 0.0508575,
+      "fine_tuned_mae": 0.0470969
+    },
+    {
+      "id": "01175_00.png",
+      "current_mae": 0.0461245,
+      "fine_tuned_mae": 0.0369224
+    },
+    {
+      "id": "03010_00.png",
+      "current_mae": 0.0688888,
+      "fine_tuned_mae": 0.0625155
+    },
+    {
+      "id": "08687_00.png",
+      "current_mae": 0.1047755,
+      "fine_tuned_mae": 0.0952821
+    },
+    {
+      "id": "03814_00.png",
+      "current_mae": 0.0879373,
+      "fine_tuned_mae": 0.0893496
+    },
+    {
+      "id": "12704_00.png",
+      "current_mae": 0.0774913,
+      "fine_tuned_mae": 0.0728768
+    },
+    {
+      "id": "09482_00.png",
+      "current_mae": 0.1629898,
+      "fine_tuned_mae": 0.1694849
+    },
+    {
+      "id": "07885_00.png",
+      "current_mae": 0.0611779,
+      "fine_tuned_mae": 0.0599476
+    },
+    {
+      "id": "08232_00.png",
+      "current_mae": 0.0517974,
+      "fine_tuned_mae": 0.0425002
+    },
+    {
+      "id": "08709_00.png",
+      "current_mae": 0.0669441,
+      "fine_tuned_mae": 0.0524421
+    },
+    {
+      "id": "00713_00.png",
+      "current_mae": 0.2399597,
+      "fine_tuned_mae": 0.241733
+    },
+    {
+      "id": "10494_00.png",
+      "current_mae": 0.1642991,
+      "fine_tuned_mae": 0.1544494
+    },
+    {
+      "id": "00814_00.png",
+      "current_mae": 0.0859378,
+      "fine_tuned_mae": 0.0787381
+    },
+    {
+      "id": "14529_00.png",
+      "current_mae": 0.0667963,
+      "fine_tuned_mae": 0.0623952
+    },
+    {
+      "id": "07874_00.png",
+      "current_mae": 0.0627176,
+      "fine_tuned_mae": 0.0620786
+    },
+    {
+      "id": "01051_00.png",
+      "current_mae": 0.0807779,
+      "fine_tuned_mae": 0.062074
+    },
+    {
+      "id": "12287_00.png",
+      "current_mae": 0.0818877,
+      "fine_tuned_mae": 0.0771925
+    },
+    {
+      "id": "11503_00.png",
+      "current_mae": 0.0294761,
+      "fine_tuned_mae": 0.0296603
+    },
+    {
+      "id": "13289_00.png",
+      "current_mae": 0.0357315,
+      "fine_tuned_mae": 0.0387064
+    },
+    {
+      "id": "01644_00.png",
+      "current_mae": 0.1180282,
+      "fine_tuned_mae": 0.1149105
+    },
+    {
+      "id": "07531_00.png",
+      "current_mae": 0.1746287,
+      "fine_tuned_mae": 0.1714665
+    },
+    {
+      "id": "08296_00.png",
+      "current_mae": 0.0557835,
+      "fine_tuned_mae": 0.0500338
+    },
+    {
+      "id": "09768_00.png",
+      "current_mae": 0.0723144,
+      "fine_tuned_mae": 0.0635894
+    },
+    {
+      "id": "02523_00.png",
+      "current_mae": 0.1843369,
+      "fine_tuned_mae": 0.1838935
+    },
+    {
+      "id": "03374_00.png",
+      "current_mae": 0.070486,
+      "fine_tuned_mae": 0.06737
+    },
+    {
+      "id": "06967_00.png",
+      "current_mae": 0.0733127,
+      "fine_tuned_mae": 0.0719462
+    },
+    {
+      "id": "14486_00.png",
+      "current_mae": 0.0326973,
+      "fine_tuned_mae": 0.0314567
+    },
+    {
+      "id": "09869_00.png",
+      "current_mae": 0.247991,
+      "fine_tuned_mae": 0.2231323
+    },
+    {
+      "id": "10679_00.png",
+      "current_mae": 0.0642526,
+      "fine_tuned_mae": 0.068096
+    },
+    {
+      "id": "04561_00.png",
+      "current_mae": 0.0649438,
+      "fine_tuned_mae": 0.0600917
+    },
+    {
+      "id": "08581_00.png",
+      "current_mae": 0.3294676,
+      "fine_tuned_mae": 0.3054064
+    },
+    {
+      "id": "08584_00.png",
+      "current_mae": 0.0378293,
+      "fine_tuned_mae": 0.0371063
+    },
+    {
+      "id": "07167_00.png",
+      "current_mae": 0.0617611,
+      "fine_tuned_mae": 0.0498147
+    },
+    {
+      "id": "00428_00.png",
+      "current_mae": 0.1243571,
+      "fine_tuned_mae": 0.1098052
+    },
+    {
+      "id": "05533_00.png",
+      "current_mae": 0.0811298,
+      "fine_tuned_mae": 0.0750382
+    },
+    {
+      "id": "14583_00.png",
+      "current_mae": 0.1807326,
+      "fine_tuned_mae": 0.1791015
+    },
+    {
+      "id": "08149_00.png",
+      "current_mae": 0.0326135,
+      "fine_tuned_mae": 0.0323979
+    },
+    {
+      "id": "04191_00.png",
+      "current_mae": 0.1147342,
+      "fine_tuned_mae": 0.1077115
+    },
+    {
+      "id": "02157_00.png",
+      "current_mae": 0.1051184,
+      "fine_tuned_mae": 0.1017466
+    },
+    {
+      "id": "04859_00.png",
+      "current_mae": 0.1075335,
+      "fine_tuned_mae": 0.1074179
+    },
+    {
+      "id": "10157_00.png",
+      "current_mae": 0.0994493,
+      "fine_tuned_mae": 0.0882712
+    },
+    {
+      "id": "04597_00.png",
+      "current_mae": 0.1487634,
+      "fine_tuned_mae": 0.1438118
+    },
+    {
+      "id": "10448_00.png",
+      "current_mae": 0.0983193,
+      "fine_tuned_mae": 0.0938318
+    },
+    {
+      "id": "09553_00.png",
+      "current_mae": 0.1010989,
+      "fine_tuned_mae": 0.0886369
+    },
+    {
+      "id": "07142_00.png",
+      "current_mae": 0.2003272,
+      "fine_tuned_mae": 0.1863571
+    },
+    {
+      "id": "09890_00.png",
+      "current_mae": 0.0744804,
+      "fine_tuned_mae": 0.0714132
+    },
+    {
+      "id": "13331_00.png",
+      "current_mae": 0.1748044,
+      "fine_tuned_mae": 0.1512057
+    },
+    {
+      "id": "14097_00.png",
+      "current_mae": 0.1799632,
+      "fine_tuned_mae": 0.157378
+    },
+    {
+      "id": "01705_00.png",
+      "current_mae": 0.1284507,
+      "fine_tuned_mae": 0.1162536
+    },
+    {
+      "id": "02824_00.png",
+      "current_mae": 0.0769573,
+      "fine_tuned_mae": 0.0815806
+    },
+    {
+      "id": "11872_00.png",
+      "current_mae": 0.0834717,
+      "fine_tuned_mae": 0.0919669
+    },
+    {
+      "id": "09691_00.png",
+      "current_mae": 0.1000078,
+      "fine_tuned_mae": 0.0909035
+    },
+    {
+      "id": "11660_00.png",
+      "current_mae": 0.0918357,
+      "fine_tuned_mae": 0.0941045
+    },
+    {
+      "id": "03025_00.png",
+      "current_mae": 0.1126134,
+      "fine_tuned_mae": 0.1116447
+    },
+    {
+      "id": "08796_00.png",
+      "current_mae": 0.3711788,
+      "fine_tuned_mae": 0.3193691
+    },
+    {
+      "id": "06887_00.png",
+      "current_mae": 0.1235239,
+      "fine_tuned_mae": 0.0977374
+    },
+    {
+      "id": "02783_00.png",
+      "current_mae": 0.2638205,
+      "fine_tuned_mae": 0.247906
+    },
+    {
+      "id": "12750_00.png",
+      "current_mae": 0.1157558,
+      "fine_tuned_mae": 0.1107855
+    },
+    {
+      "id": "01000_00.png",
+      "current_mae": 0.0636402,
+      "fine_tuned_mae": 0.0563608
+    },
+    {
+      "id": "07456_00.png",
+      "current_mae": 0.1465837,
+      "fine_tuned_mae": 0.1241907
+    },
+    {
+      "id": "14144_00.png",
+      "current_mae": 0.070927,
+      "fine_tuned_mae": 0.0584833
+    },
+    {
+      "id": "09176_00.png",
+      "current_mae": 0.097993,
+      "fine_tuned_mae": 0.0841239
+    },
+    {
+      "id": "04133_00.png",
+      "current_mae": 0.07434,
+      "fine_tuned_mae": 0.064363
+    },
+    {
+      "id": "00074_00.png",
+      "current_mae": 0.1453783,
+      "fine_tuned_mae": 0.1457618
+    },
+    {
+      "id": "04892_00.png",
+      "current_mae": 0.0805365,
+      "fine_tuned_mae": 0.0711747
+    },
+    {
+      "id": "04815_00.png",
+      "current_mae": 0.2875435,
+      "fine_tuned_mae": 0.2557596
+    },
+    {
+      "id": "04275_00.png",
+      "current_mae": 0.1272119,
+      "fine_tuned_mae": 0.1211184
+    },
+    {
+      "id": "02184_00.png",
+      "current_mae": 0.0665028,
+      "fine_tuned_mae": 0.0601044
+    },
+    {
+      "id": "06871_00.png",
+      "current_mae": 0.1882251,
+      "fine_tuned_mae": 0.1817538
+    },
+    {
+      "id": "00071_00.png",
+      "current_mae": 0.2977988,
+      "fine_tuned_mae": 0.2694241
+    },
+    {
+      "id": "11836_00.png",
+      "current_mae": 0.06706,
+      "fine_tuned_mae": 0.0614148
+    },
+    {
+      "id": "11237_00.png",
+      "current_mae": 0.0434354,
+      "fine_tuned_mae": 0.0349102
+    },
+    {
+      "id": "09680_00.png",
+      "current_mae": 0.1728745,
+      "fine_tuned_mae": 0.1663968
+    },
+    {
+      "id": "09264_00.png",
+      "current_mae": 0.1291179,
+      "fine_tuned_mae": 0.1198083
+    },
+    {
+      "id": "06366_00.png",
+      "current_mae": 0.085636,
+      "fine_tuned_mae": 0.0770146
+    },
+    {
+      "id": "01564_00.png",
+      "current_mae": 0.1691158,
+      "fine_tuned_mae": 0.1632873
+    },
+    {
+      "id": "06567_00.png",
+      "current_mae": 0.1533731,
+      "fine_tuned_mae": 0.1436512
+    },
+    {
+      "id": "09409_00.png",
+      "current_mae": 0.2126997,
+      "fine_tuned_mae": 0.2084624
+    },
+    {
+      "id": "08674_00.png",
+      "current_mae": 0.0982866,
+      "fine_tuned_mae": 0.0897856
+    },
+    {
+      "id": "00273_00.png",
+      "current_mae": 0.1251374,
+      "fine_tuned_mae": 0.107339
+    },
+    {
+      "id": "01543_00.png",
+      "current_mae": 0.0284393,
+      "fine_tuned_mae": 0.0249698
+    },
+    {
+      "id": "08877_00.png",
+      "current_mae": 0.1295201,
+      "fine_tuned_mae": 0.1215745
+    },
+    {
+      "id": "11156_00.png",
+      "current_mae": 0.0229577,
+      "fine_tuned_mae": 0.0235035
+    },
+    {
+      "id": "13983_00.png",
+      "current_mae": 0.0569235,
+      "fine_tuned_mae": 0.0558801
+    },
+    {
+      "id": "03608_00.png",
+      "current_mae": 0.0523712,
+      "fine_tuned_mae": 0.0434673
+    },
+    {
+      "id": "07756_00.png",
+      "current_mae": 0.0454192,
+      "fine_tuned_mae": 0.0522558
+    },
+    {
+      "id": "00458_00.png",
+      "current_mae": 0.1142977,
+      "fine_tuned_mae": 0.1171057
+    },
+    {
+      "id": "04392_00.png",
+      "current_mae": 0.0468402,
+      "fine_tuned_mae": 0.0450731
+    },
+    {
+      "id": "09019_00.png",
+      "current_mae": 0.0668862,
+      "fine_tuned_mae": 0.0604734
+    },
+    {
+      "id": "04405_00.png",
+      "current_mae": 0.1781196,
+      "fine_tuned_mae": 0.1637638
+    },
+    {
+      "id": "05618_00.png",
+      "current_mae": 0.0974012,
+      "fine_tuned_mae": 0.1023969
+    },
+    {
+      "id": "11217_00.png",
+      "current_mae": 0.0468578,
+      "fine_tuned_mae": 0.0440356
+    },
+    {
+      "id": "03061_00.png",
+      "current_mae": 0.0920194,
+      "fine_tuned_mae": 0.087361
+    },
+    {
+      "id": "00096_00.png",
+      "current_mae": 0.0819219,
+      "fine_tuned_mae": 0.0900465
+    },
+    {
+      "id": "01470_00.png",
+      "current_mae": 0.0523739,
+      "fine_tuned_mae": 0.0471062
+    },
+    {
+      "id": "10462_00.png",
+      "current_mae": 0.0506024,
+      "fine_tuned_mae": 0.0466611
+    },
+    {
+      "id": "14450_00.png",
+      "current_mae": 0.1553385,
+      "fine_tuned_mae": 0.1487035
+    },
+    {
+      "id": "00961_00.png",
+      "current_mae": 0.0525989,
+      "fine_tuned_mae": 0.0564169
+    },
+    {
+      "id": "08977_00.png",
+      "current_mae": 0.0793922,
+      "fine_tuned_mae": 0.0830603
+    },
+    {
+      "id": "01973_00.png",
+      "current_mae": 0.0619949,
+      "fine_tuned_mae": 0.0669756
+    },
+    {
+      "id": "07319_00.png",
+      "current_mae": 0.0473265,
+      "fine_tuned_mae": 0.0447149
+    },
+    {
+      "id": "13383_00.png",
+      "current_mae": 0.1012319,
+      "fine_tuned_mae": 0.0840047
+    },
+    {
+      "id": "02064_00.png",
+      "current_mae": 0.320554,
+      "fine_tuned_mae": 0.3128525
+    },
+    {
+      "id": "06392_00.png",
+      "current_mae": 0.1469597,
+      "fine_tuned_mae": 0.1344779
+    },
+    {
+      "id": "06683_00.png",
+      "current_mae": 0.1464387,
+      "fine_tuned_mae": 0.1465675
+    },
+    {
+      "id": "04564_00.png",
+      "current_mae": 0.0699523,
+      "fine_tuned_mae": 0.0654477
+    },
+    {
+      "id": "01944_00.png",
+      "current_mae": 0.0991444,
+      "fine_tuned_mae": 0.0885766
+    },
+    {
+      "id": "07448_00.png",
+      "current_mae": 0.0659512,
+      "fine_tuned_mae": 0.0667364
+    },
+    {
+      "id": "06631_00.png",
+      "current_mae": 0.0635906,
+      "fine_tuned_mae": 0.0705754
+    },
+    {
+      "id": "04517_00.png",
+      "current_mae": 0.0917281,
+      "fine_tuned_mae": 0.0814043
+    },
+    {
+      "id": "01780_00.png",
+      "current_mae": 0.0802242,
+      "fine_tuned_mae": 0.0797647
+    },
+    {
+      "id": "00782_00.png",
+      "current_mae": 0.0618055,
+      "fine_tuned_mae": 0.0513423
+    },
+    {
+      "id": "09790_00.png",
+      "current_mae": 0.1074806,
+      "fine_tuned_mae": 0.0757775
+    },
+    {
+      "id": "01178_00.png",
+      "current_mae": 0.0756319,
+      "fine_tuned_mae": 0.0833247
+    },
+    {
+      "id": "05935_00.png",
+      "current_mae": 0.2525869,
+      "fine_tuned_mae": 0.2202018
+    },
+    {
+      "id": "07194_00.png",
+      "current_mae": 0.1948831,
+      "fine_tuned_mae": 0.1657069
+    },
+    {
+      "id": "04176_00.png",
+      "current_mae": 0.0486876,
+      "fine_tuned_mae": 0.0391601
+    },
+    {
+      "id": "12598_00.png",
+      "current_mae": 0.102233,
+      "fine_tuned_mae": 0.0999281
+    },
+    {
+      "id": "01711_00.png",
+      "current_mae": 0.0876042,
+      "fine_tuned_mae": 0.0795588
+    },
+    {
+      "id": "07212_00.png",
+      "current_mae": 0.0511484,
+      "fine_tuned_mae": 0.0465961
+    },
+    {
+      "id": "02743_00.png",
+      "current_mae": 0.1539265,
+      "fine_tuned_mae": 0.1474983
+    }
+  ]
+}

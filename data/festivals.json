@@ -1,0 +1,90 @@
+[
+  {
+    "tag": "christmas",
+    "community": "Christian",
+    "title": {
+      "en": "Christmas collection",
+      "hi": "क्रिसमस संग्रह"
+    },
+    "start": "2026-12-01",
+    "end": "2026-12-26",
+    "discount": 10
+  },
+  {
+    "tag": "ramadan",
+    "community": "Muslim",
+    "title": {
+      "en": "Ramadan essentials",
+      "hi": "रमज़ान की ज़रूरतें"
+    },
+    "start": "2027-02-01",
+    "end": "2027-03-07",
+    "discount": 10
+  },
+  {
+    "tag": "eid",
+    "community": "Muslim",
+    "title": {
+      "en": "Eid collection",
+      "hi": "ईद संग्रह"
+    },
+    "start": "2027-03-01",
+    "end": "2027-03-14",
+    "discount": 12
+  },
+  {
+    "tag": "easter",
+    "community": "Christian",
+    "title": {
+      "en": "Easter collection",
+      "hi": "ईस्टर संग्रह"
+    },
+    "start": "2027-03-15",
+    "end": "2027-04-04",
+    "discount": 10
+  },
+  {
+    "tag": "vaisakhi",
+    "community": "Sikh",
+    "title": {
+      "en": "Vaisakhi collection",
+      "hi": "वैसाखी संग्रह"
+    },
+    "start": "2027-04-01",
+    "end": "2027-04-18",
+    "discount": 12
+  },
+  {
+    "tag": "vesak",
+    "community": "Buddhist",
+    "title": {
+      "en": "Vesak collection",
+      "hi": "वेसाक संग्रह"
+    },
+    "start": "2027-05-05",
+    "end": "2027-05-28",
+    "discount": 10
+  },
+  {
+    "tag": "diwali",
+    "community": "Hindu",
+    "title": {
+      "en": "Diwali collection",
+      "hi": "दीपावली संग्रह"
+    },
+    "start": "2027-10-12",
+    "end": "2027-10-31",
+    "discount": 15
+  },
+  {
+    "tag": "gurpurab",
+    "community": "Sikh",
+    "title": {
+      "en": "Gurpurab collection",
+      "hi": "गुरपुरब संग्रह"
+    },
+    "start": "2027-11-01",
+    "end": "2027-11-20",
+    "discount": 10
+  }
+]

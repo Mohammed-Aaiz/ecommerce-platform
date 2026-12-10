@@ -1,0 +1,12 @@
+fastapi==0.166.0
+uvicorn==0.56.0
+opencv-contrib-python==4.11.0.86
+opencv-python-headless==4.11.0.86
+numpy==1.26.4
+mediapipe==0.10.21
+protobuf==4.25.9
+rembg==2.0.69
+onnxruntime==1.25.1
+pandas==3.0.2
+scikit-learn==1.8.0
+pillow==12.2.0

@@ -1,140 +1,112 @@
+"""Community-aware content recommendation engine."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from src.data.products import DEFAULT_CSV, load_catalog
 
-def recommend_products(user_profile, csv_path="data/products.csv", top_n=10):
-    """
-    Recommend products based on user profile using TF-IDF + cosine similarity.
-    """
 
-    # ─────────────────────────────────────────────
-    # LOAD DATA
-    # ─────────────────────────────────────────────
-    df = pd.read_csv('products.csv')
+def _normalize_tokens(values: list[str] | tuple[str, ...] | str | None) -> list[str]:
+    if values is None:
+        return []
+    if isinstance(values, str):
+        values = [values]
+    return [str(value).strip().lower() for value in values if str(value).strip()]
 
-    # ─────────────────────────────────────────────
-    # STEP 1: FILTER BY COMMUNITY
-    # ─────────────────────────────────────────────
-    community = user_profile.get("community", "")
-    df = df[df["community"] == community].copy()
 
-    if df.empty:
-        return pd.DataFrame(), []
+def recommend_products(user_profile: dict, csv_path: str | Path = DEFAULT_CSV, top_n: int = 10) -> list[dict]:
+    """Return top product recommendations with a human-readable explanation."""
 
-    # ─────────────────────────────────────────────
-    # STEP 2: FILTER BY PRICE
-    # ─────────────────────────────────────────────
+    df = load_catalog(csv_path)
+    if user_profile.get("try_on_only"):
+        if "image" not in df:
+            return []
+        df = df[df["image"].ne("")]
+    df["community_norm"] = df["community"].str.lower()
+    df["category_norm"] = df["category"].str.lower()
+    df["tags_norm"] = df["tags"].fillna("").str.lower().str.replace(",", " ", regex=False)
+
+    community = str(user_profile.get("community", "")).strip().lower()
+    preferred_categories = _normalize_tokens(user_profile.get("preferred_categories", []))
+    past_purchases = _normalize_tokens(user_profile.get("past_purchases", []))
+    # Prior purchases can be named, referenced by product ID, or supplied as tags.
+    known = df[df["product_id"].str.lower().isin(past_purchases) | df["name"].str.lower().isin(past_purchases)]
+    purchase_terms = " ".join(past_purchases + known["category_norm"].tolist() + known["tags_norm"].tolist()).split()
     min_price, max_price = user_profile.get("price_range", (0, float("inf")))
-    df = df[(df["price"] >= min_price) & (df["price"] <= max_price)]
 
-    if df.empty:
-        return pd.DataFrame(), []
+    allowed_communities = [community, "all"] if user_profile.get("include_shared") else [community]
+    pool = df if community in {"", "all"} else df[df["community_norm"].isin(allowed_communities)]
+    pool = pool.loc[pool["price"].between(min_price, max_price)].copy()
+    if pool.empty or top_n <= 0:
+        return []
 
-    # ─────────────────────────────────────────────
-    # STEP 3: BUILD USER PROFILE TEXT
-    # ─────────────────────────────────────────────
-    past_purchases = " ".join(user_profile.get("past_purchases", []))
-    preferred_categories = " ".join(user_profile.get("preferred_categories", []))
-
-    user_text = past_purchases + " " + preferred_categories
-
-    # Combine product features
-    df["combined_features"] = df["tags"] + " " + df["category"]
-
-    # ─────────────────────────────────────────────
-    # STEP 4: TF-IDF + COSINE SIMILARITY
-    # ─────────────────────────────────────────────
+    user_text = " ".join(preferred_categories + purchase_terms)
+    pool["combined_features"] = pool["category_norm"] + " " + pool["tags_norm"]
     vectorizer = TfidfVectorizer()
-    tfidf_matrix = vectorizer.fit_transform(list(df["combined_features"]) + [user_text])
+    matrix = vectorizer.fit_transform(pool["combined_features"].tolist() + [user_text or community])
+    pool["relevance_score"] = cosine_similarity(matrix[-1], matrix[:-1]).flatten()
 
-    similarity_scores = cosine_similarity(
-        tfidf_matrix[-1], tfidf_matrix[:-1]
-    ).flatten()
-
-    df["relevance_score"] = similarity_scores
-
-    # ─────────────────────────────────────────────
-    # STEP 5: FINAL SCORING
-    # ─────────────────────────────────────────────
-    df["final_score"] = (
-        0.5 * df["relevance_score"] +
-        0.5 * (df["rating"] / 5.0)
+    pool["category_match"] = pool["category_norm"].isin(preferred_categories).astype(float)
+    pool["community_match"] = (community not in {"", "all"}) & (pool["community_norm"] == community)
+    pool["final_score"] = (
+        0.52 * pool["relevance_score"]
+        + 0.28 * (pool["rating"] / 5.0)
+        + 0.14 * pool["category_match"]
+        + 0.06 * pool["community_match"]
     )
 
-    # Category boost
-    preferred_cats = user_profile.get("preferred_categories", [])
-
-    df["final_score"] = df.apply(
-        lambda row: row["final_score"] * 1.2
-        if row["category"] in preferred_cats
-        else row["final_score"],
-        axis=1
-    )
-
-    # ─────────────────────────────────────────────
-    # STEP 6: SORT & SELECT TOP N
-    # ─────────────────────────────────────────────
-    top_products = df.sort_values("final_score", ascending=False).head(top_n)
-
-    # ─────────────────────────────────────────────
-    # STEP 7: EXPLANATIONS
-    # ─────────────────────────────────────────────
-    explanations = []
-
-    for _, row in top_products.iterrows():
-        reasons = []
-
-        if row["category"] in preferred_cats:
-            reasons.append(f"matches preferred category '{row['category']}'")
-
-        if row["rating"] >= 4.7:
-            reasons.append(f"highly rated ({row['rating']}/5)")
-
-        if row["price"] <= 500:
-            reasons.append("budget friendly")
-
-        # FIX: tags split by space (not comma)
-        tags = row["tags"].split()
-        matches = [t for t in tags if t in user_profile.get("past_purchases", [])]
-
-        if matches:
-            reasons.append(f"similar to past purchases ({', '.join(matches)})")
-
-        explanation = "Recommended because it " + (
-            ", ".join(reasons) if reasons else "fits your profile"
-        )
-
-        explanations.append(explanation)
-
-    return top_products.reset_index(drop=True), explanations
+    ranked = pool.sort_values(["final_score", "rating", "product_id"], ascending=[False, False, True]).head(top_n)
+    return [_row_to_result(row, preferred_categories, purchase_terms) for _, row in ranked.iterrows()]
 
 
-# ─────────────────────────────────────────────
-# TEST RUN (SAFE)
-# ─────────────────────────────────────────────
-if __name__ == "__main__":
+def _row_to_result(row: pd.Series, preferred_categories: list[str], past_purchases: list[str]) -> dict:
+    tags = set(row["tags_norm"].split())
+    matches = sorted(tags.intersection(set(preferred_categories + past_purchases)))
+    reasons = []
+    if row["community_match"]:
+        reasons.append(f"community fit: {row['community']}")
+    if row["category_norm"] in preferred_categories:
+        reasons.append(f"preferred category: {row['category']}")
+    if matches:
+        reasons.append(f"tag match: {', '.join(matches[:4])}")
+    if row["rating"] >= 4.6:
+        reasons.append(f"strong rating: {row['rating']}/5")
+    if not reasons:
+        reasons.append("within your budget and ranked by relevance and rating")
 
-    user_profile = {
-        "community": "Muslim",
-        "preferred_categories": ["Ethnic", "Beauty", "Religious"],  # FIXED
-        "price_range": (0, 1500),
-        "past_purchases": ["abaya", "hijab", "halal", "prayer"]
+    return {
+        "product_id": row["product_id"],
+        "name": row["name"],
+        "community": row["community"],
+        "category": row["category"],
+        "price": int(row["price"]),
+        "rating": float(row["rating"]),
+        "score": round(float(row["final_score"]), 3),
+        "explanation": "Recommended because " + "; ".join(reasons) + ".",
     }
 
-    products, explanations = recommend_products(user_profile)
 
-    print("=" * 70)
-    print(f"TOP {len(products)} RECOMMENDATIONS FOR {user_profile['community'].upper()} USER")
-    print("=" * 70)
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run community-aware product recommendations.")
+    parser.add_argument("--profile-json", help="Inline JSON user profile.")
+    parser.add_argument("--csv", default=str(DEFAULT_CSV), help="Product catalog CSV path.")
+    args = parser.parse_args()
 
-    for i, (_, row) in enumerate(products.iterrows()):
-        print(f"\n#{i+1}  {row['name']}")
-        print(f"     Category : {row['category']}")
-        print(f"     Price    : ₹{row['price']}")
-        print(f"     Rating   : {row['rating']}/5")
-        print(f"     Score    : {round(row['final_score'], 3)}")
-        print(f"     Why      : {explanations[i]}")
+    profile = json.loads(args.profile_json) if args.profile_json else {
+        "community": "Muslim",
+        "preferred_categories": ["abaya", "headwear"],
+        "price_range": [100, 2500],
+        "past_purchases": ["cotton", "embroidered"],
+    }
+    print(json.dumps(recommend_products(profile, args.csv), indent=2))
 
-    print("\n" + "=" * 70)
-    print("Recommendation engine working successfully!")
+
+if __name__ == "__main__":
+    main()

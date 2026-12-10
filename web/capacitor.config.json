@@ -1,0 +1,6 @@
+{
+  "appId": "com.virtualwear.marketplace",
+  "appName": "VirtualWear",
+  "webDir": "dist-mobile",
+  "server": { "hostname": "localhost", "androidScheme": "https" }
+}

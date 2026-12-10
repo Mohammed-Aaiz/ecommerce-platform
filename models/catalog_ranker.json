@@ -1,0 +1,30 @@
+{
+  "algorithm": "LogisticRegression",
+  "features": [
+    "category_match",
+    "tag_overlap",
+    "community_match",
+    "rating",
+    "budget_headroom"
+  ],
+  "weights": [
+    7.639418644811262,
+    5.925873151116844,
+    -0.1356831431410465,
+    14.302873912747641,
+    0.0167282975654174
+  ],
+  "bias": -17.239667797145884,
+  "catalog_sha256": "71be81cf50d14b0c16be19100f66f83578360342172221ade27df55df1995145",
+  "evaluation": {
+    "label_source": "Weak relevance labels derived from catalog metadata and generated profiles",
+    "split": "Held-out product IDs",
+    "train_products": 83,
+    "held_out_products": 27,
+    "weak_label_pairs": 133206,
+    "held_out_rankable_profiles": 809,
+    "average_precision": 0.9257,
+    "ndcg_at_5": 1.0,
+    "rating_baseline_ndcg_at_5": 0.5567
+  }
+}
