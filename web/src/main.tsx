@@ -80,7 +80,7 @@ function ProductCard({ product, onOpen, reasons, community }: {
 }) {
   const t = useText()
   return <article className="product-card">
-    <button className={`product-image ${product.category === 'kurta' ? 'on-model' : ''}`} aria-label={`View ${product.name}`} onClick={() => onOpen(product)}>
+    <button className={`product-image ${product.category === 'kurta' && product.try_on ? 'on-model' : ''}`} aria-label={`View ${product.name}`} onClick={() => onOpen(product)}>
       {product.image ? <img src={assetUrl(product.image)} alt={product.name} loading="lazy" /> :
         <span className="product-placeholder">{t(categoryNames[product.category] ?? label(product.category))}</span>}
       {product.try_on && <span className="try-badge"><ScanMark /> {t("Try-on")}</span>}
@@ -110,7 +110,7 @@ function ProductDetails({ product, initialSize, onAdd, onTry, busy, error, commu
   const selected = product.variants.find(variant => variant.size === size)
   return <div className="detail-grid">
     {product.image ? <div className="detail-gallery">
-      <div className="detail-image-window"><img className={`detail-image ${product.category === 'kurta' ? 'on-model' : ''} ${detailCrop ? 'detail-crop' : ''}`} src={assetUrl(product.image)} alt={detailCrop ? `${product.name} detail crop` : product.name} /></div>
+      <div className="detail-image-window"><img className={`detail-image ${product.category === 'kurta' && product.try_on ? 'on-model' : ''} ${detailCrop ? 'detail-crop' : ''}`} src={assetUrl(product.image)} alt={detailCrop ? `${product.name} detail crop` : product.name} /></div>
       <div className="filter-pills" aria-label="Product image views">
         <button aria-pressed={!detailCrop} onClick={() => setDetailCrop(false)}>{t("Full view")}</button>
         <button aria-pressed={detailCrop} onClick={() => setDetailCrop(true)}>{t("Detail crop")}</button>

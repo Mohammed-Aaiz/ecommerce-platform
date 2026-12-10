@@ -29,6 +29,12 @@ class Product:
     image: str
     chart: tuple[tuple[str, float, float], ...]
 
+    @property
+    def image_url(self) -> str | None:
+        if not self.image:
+            return None
+        return f"/garments/{Path(self.image).relative_to('asset').as_posix()}"
+
     def public(self, inventory: dict[tuple[str, str], int]) -> dict:
         return {
             "id": self.id,
@@ -38,7 +44,7 @@ class Product:
             "price": self.price,
             "rating": self.rating,
             "tags": self.tags,
-            "image": f"/garments/{Path(self.image).name}" if self.image else None,
+            "image": self.image_url,
             "try_on": bool(self.image and self.chart),
             "variants": [
                 {"size": size, "stock": inventory.get((self.id, size), 0),

@@ -15,7 +15,7 @@
     0.0167282975654174
   ],
   "bias": -17.239667797145884,
-  "catalog_sha256": "71be81cf50d14b0c16be19100f66f83578360342172221ade27df55df1995145",
+  "catalog_sha256": "531993b6f4d8c40c1645dca0c0c771e9970c537a043d4266ba842b1ede0ebca9",
   "evaluation": {
     "label_source": "Weak relevance labels derived from catalog metadata and generated profiles",
     "split": "Held-out product IDs",

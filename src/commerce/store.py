@@ -89,7 +89,7 @@ class Store:
                 continue
             items.append({
                 **dict(row), "name": product.name, "price": sale_price(product, today),
-                "image": f"/garments/{Path(product.image).name}" if product.image else None,
+                "image": product.image_url,
             })
         return {
             "items": items,

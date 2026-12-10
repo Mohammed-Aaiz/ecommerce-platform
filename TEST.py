@@ -82,6 +82,20 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("ceremonial", data["categories"])
         self.assertTrue(all("gurpurab" in item["tags"] for item in data["products"]))
 
+    def test_every_catalog_image_is_served_and_cart_keeps_its_image(self):
+        products = self.client.get("/api/products?available=false").json()["products"]
+        self.assertEqual(len(products), len({product["image"] for product in products}))
+        for product in products:
+            with self.subTest(product_id=product["id"]):
+                self.assertTrue(product["image"])
+                response = self.client.get(product["image"])
+                self.assertEqual(200, response.status_code)
+                self.assertEqual("image/jpeg", response.headers["content-type"])
+
+        photo = self.client.get("/api/products/P061").json()["image"]
+        item = self.update(self.client, "P061", "One size", 1).json()["items"][0]
+        self.assertEqual(photo, item["image"])
+
     def test_community_ranker_honors_price_floor_and_ceiling(self):
         recommendations = self.client.get("/api/recommendations", params={
             "community": "Christian", "shoppable": "false",
