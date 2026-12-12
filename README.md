@@ -1,6 +1,10 @@
 # VirtualWear
 
-A virtual try-on proof of concept for a multi-community marketplace. Shoppers can create an account, choose their community, browse festival offers, get style picks, check fit, try on selected garments, and place demo orders. The same storefront runs on web and in the Capacitor mobile projects for Android and iOS.
+A multi-community marketplace demo with photo-based virtual try-on. Shoppers can browse 110 products with individual images, explore community and festival collections, and preview 33 garments on their own photo. The React storefront also powers the Capacitor projects for Android and iOS.
+
+- **Shopping** covers account preferences, English and Hindi, community-scoped seller verification, festival pricing, recommendations, and demo checkout.
+- **Fitting room** supports abayas, dresses, kurtas, and selected tops. Four garments have illustrative size charts for manual and photo-based sizing.
+- **Python demos** cover garment overlay, body measurement, community recommendations, and the bonus garment classifier.
 
 ## Tech stack
 
@@ -13,7 +17,7 @@ A virtual try-on proof of concept for a multi-community marketplace. Shoppers ca
 
 ## Run on Windows
 
-Use Python 3.11 and Node 22.
+Use Python 3.11 and Node 22. From the repository root, install dependencies, build the storefront, and start FastAPI.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -28,6 +32,22 @@ Pop-Location
 ```
 
 Open [the storefront](http://127.0.0.1:8530) or [the API docs](http://127.0.0.1:8530/docs). For frontend development, run `npm.cmd run dev` from `web` while the API runs on port 8530. Vite proxies API and product image requests.
+
+### Try a garment
+
+1. Open **Collection** and select **Try-on available** to include eligible browse-only items. You can also open **Fitting room** directly.
+2. Open a product such as **Embroidered Abaya**, **Gold Trim A-Line Dress**, or **Midnight Embroidered Kurta**, then select **Try it on**.
+3. Upload a front-facing, full-body JPEG or PNG up to 8 MB. Keep both knees and ankles visible, then select **Generate preview**. The model download may make the first preview slower.
+4. To try sizing, switch to **Black Kurta**, **Red T-Shirt**, **Blue Shirt**, or **White Tee**. Enter your height for a photo-based suggestion or use **Manual sizing**.
+
+| Garment category | Photo previews |
+| --- | ---: |
+| Abayas | 9 |
+| Dresses | 8 |
+| Kurtas | 13 |
+| Tops | 3 |
+
+Stock and try-on eligibility are separate. Clear **In stock only** to browse the full catalog, or use `GET /api/products?available=false&try_on=true` to list all previewable products.
 
 ## Community shopping
 
@@ -83,7 +103,7 @@ Run these commands from the repository root. Supply a clear, front-facing full-b
 .\.venv\Scripts\python.exe -m src.tryon.engine --person path/to/person.jpg --garment asset/red.jpg --garment-type top --output outputs/try-on.png
 ```
 
-The script removes both backgrounds, detects shoulder and hip landmarks, and saves the warped overlay as a PNG. The garment-type option accepts `top`, `dress`, `abaya`, and `kurta`. The storefront uses a separate in-memory preview that preserves the original scene.
+The script removes both backgrounds, detects shoulder and hip landmarks, and saves the warped overlay as a PNG. The garment-type option accepts `top`, `dress`, `abaya`, `kurta`, and `full_length`. The storefront uses a separate in-memory preview that preserves the original scene.
 
 ### 2. Body measurement estimation
 
@@ -125,7 +145,7 @@ The classifier maps ImageNet-pretrained MobileNetV3 predictions to Top, Bottom, 
 
 - The fitting room accepts a front-facing JPEG or PNG up to 8 MB. It decodes and resizes the photo in memory.
 - Pretrained MediaPipe Pose supplies landmarks. A prepared mask isolates the kurta in its on-model catalog photo. The other garments use cached U²-Net foreground masks. The first preview for a flat garment may download the U²-Net weights to the local model cache.
-- The renderer places the garment on the shopper's original photo and restores confidently detected foreground forearms. Only the generated images are returned to the browser. Shopper photos and results are not written to the database or filesystem.
+- The renderer places the garment on the shopper's photo and can preserve foreground forearms when the pose landmarks support it. The API returns an encoded copy of the input image and the generated preview for comparison. It marks the response `Cache-Control: private, no-store` and processes both images in memory.
 - The same fit check handles manually entered widths and photo estimates calibrated against supplied height. If required landmarks are hidden, the preview may still work and the photo size estimate is omitted. Chart thresholds and fit allowances are illustrative. Supplier charts and real measurements are needed to validate sizing.
 - Catalog kurtas align around the knee, dresses around the calf or ankle for maxi styles, and abayas near the ankles. The renderer uses visible leg landmarks to set the hem. Items without a size chart still support photo previews. Use a front-facing full-body photo with your legs visible. The 2D overlay can leave parts of the original clothing visible, especially around the sleeves and feet.
 
@@ -133,7 +153,7 @@ The classifier maps ImageNet-pretrained MobileNetV3 predictions to Top, Bottom, 
 
 A 23,203-parameter renderer fine-tunes the first three feature blocks of ImageNet-pretrained MobileNetV3-small and learns an RGB residual from real paired photos. The output is constrained to the existing garment mask, so it can refine color and shading while preserving the scene outside that mask. The model is an upper-body renderer for tops. Its training pairs come from VITON-HD, which uses front-view photographs of women wearing tops. [VITON-HD paper and non-commercial license](https://github.com/shadow2496/VITON-HD)
 
-For local non-commercial research, start the storefront with the flag below. Open a top in the fitting room and generate a photo preview. **Compare renderers** shows the current and fine-tuned previews from the same upload. **Show original** brings back the input photo. The standard storefront configuration serves the current renderer. The exported ONNX artifact runs on CPU with the existing ONNX Runtime dependency.
+For local non-commercial research, reproduce the ONNX checkpoint with the commands below or supply an existing copy you are authorized to use. The application looks for `models/tryon_refiner_viton_hd.onnx` by default. Set `VIRTUALWEAR_TRYON_MODEL` to load it from another path. With the checkpoint in place, start the storefront with the flag below and generate a preview for a top. **Compare renderers** shows both results, and **Show original** brings back the input photo. The standard storefront uses the pose-guided renderer.
 
 ```powershell
 $env:VIRTUALWEAR_RESEARCH_TRYON = '1'
@@ -196,6 +216,15 @@ I would benchmark VITON-HD as a high-resolution baseline and evaluate DCI-VTON a
 
 The storefront uses category-led navigation, community and festival collections, a product image panel beside size selection, and editorial photos. The visual identity uses Deep Navy `#0D1B2A`, gold `#C9A84C`, warm background `#F9F7F4`, white surfaces, Playfair Display headings, and Inter body text. [Nykaa category navigation](https://www.nykaa.com/skin/c/8377) · [Noon Ramadan collection](https://www.noon.com/uae-en/ramadan-sale-offers-uae/) · [Myntra product details](https://www.myntra.com/kurtas/w/w-straight-cotton-kurta/11369752/buy) · [AJIO editorial collection](https://www.ajio.com/s/women-the-party-edit)
 
-## GitHub submission contents
+## Repository layout
 
-The repository includes the Python source and tests, storefront and native project source, dependency manifests, product assets, catalog and inventory, recommendation weights, and research evaluation JSON. The standard demo runs without the research checkpoint. Generated previews, shopper photos, local databases, training data, and the research checkpoint are ignored by Git.
+| Path | Contents |
+| --- | --- |
+| [`web/`](web/) | React storefront and Capacitor platform projects |
+| [`src/commerce/`](src/commerce/) | FastAPI routes, shopping services, try-on renderer, and model experiments |
+| [`src/tryon/`](src/tryon/), [`src/measurement/`](src/measurement/), [`src/recommendation/`](src/recommendation/) | Standalone assignment demos |
+| [`data/`](data/), [`asset/`](asset/) | Catalog, stock seed, festival campaigns, and product images |
+| [`models/`](models/) | Recommendation weights and research evaluation results |
+| [`TEST.py`](TEST.py) | Automated storefront and model checks |
+
+The standard demo runs without the research checkpoint. Git ignores local databases, shopper photos, generated previews, training data, and the research checkpoint.
